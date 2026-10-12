@@ -74,3 +74,32 @@
 .theme-toggle {
     -fx-padding: 8px 14px;
 }
+
+/* Section organization */
+
+.form-panel {
+    -fx-padding: 20px;
+    -fx-spacing: 16px;
+}
+
+.form-section {
+    -fx-padding: 18px;
+    -fx-spacing: 12px;
+    -fx-background-radius: 10px;
+    -fx-border-radius: 10px;
+}
+
+.section-subtitle {
+    -fx-font-size: 12px;
+}
+
+.form-section .text-field,
+.form-section .text-area,
+.form-section .combo-box,
+.form-section .date-picker {
+    -fx-pref-height: 36px;
+}
+
+.form-section .button {
+    -fx-pref-height: 38px;
+}
