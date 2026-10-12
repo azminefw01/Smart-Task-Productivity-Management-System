@@ -331,70 +331,175 @@ public class TaskManagementView {
         return pane;
     }
 
-    private VBox buildForm() {
-        Label formTitle = new Label("Create / Manage Task");
-        formTitle.setFont(Font.font(18));
 
+    private VBox buildForm() {
+
+        Label formTitle = new Label("Create New Task");
         formTitle.getStyleClass().add("section-title");
+
+        Label formSubtitle = new Label("Enter task details below");
+        formSubtitle.getStyleClass().add("section-subtitle");
 
         nameField.setPromptText("Task name");
 
         descriptionArea.setPromptText("Task description");
-        descriptionArea.setPrefRowCount(4);
+        descriptionArea.setPrefRowCount(3);
+        descriptionArea.setWrapText(true);
 
-        priorityBox.setItems(FXCollections.observableArrayList(TaskPriority.values()));
+        priorityBox.setItems(
+                FXCollections.observableArrayList(TaskPriority.values())
+        );
         priorityBox.setValue(TaskPriority.MEDIUM);
+        priorityBox.setMaxWidth(Double.MAX_VALUE);
 
-        categoryBox.setItems(FXCollections.observableArrayList(TaskCategory.values()));
+        categoryBox.setItems(
+                FXCollections.observableArrayList(TaskCategory.values())
+        );
         categoryBox.setValue(TaskCategory.OTHERS);
+        categoryBox.setMaxWidth(Double.MAX_VALUE);
 
         deadlinePicker.setValue(LocalDate.now().plusDays(1));
+        deadlinePicker.setMaxWidth(Double.MAX_VALUE);
 
         Button createButton = new Button("Create Task");
-        Button refreshButton = new Button("Refresh Tasks");
-        Button startButton = new Button("Start Selected");
-        Button completeButton = new Button("Complete Selected");
-        Button reopenButton = new Button("Reopen Selected");
-        Button deleteButton = new Button("Delete Selected");
-
+        createButton.getStyleClass().add("primary-button");
         createButton.setMaxWidth(Double.MAX_VALUE);
+        createButton.setOnAction(e -> createTask());
+
+        Button refreshButton = new Button("Refresh Tasks");
+        refreshButton.getStyleClass().add("secondary-button");
         refreshButton.setMaxWidth(Double.MAX_VALUE);
+        refreshButton.setOnAction(e -> {
+            loadTasks();
+            showAlert(
+                    Alert.AlertType.INFORMATION,
+                    "Refreshed",
+                    "Tasks updated from database."
+            );
+        });
+
+        VBox nameGroup = new VBox(6,
+                new Label("Name"),
+                nameField
+        );
+
+        VBox descriptionGroup = new VBox(6,
+                new Label("Description"),
+                descriptionArea
+        );
+
+        VBox priorityGroup = new VBox(6,
+                new Label("Priority"),
+                priorityBox
+        );
+
+        VBox categoryGroup = new VBox(6,
+                new Label("Category"),
+                categoryBox
+        );
+
+        HBox priorityCategoryRow = new HBox(
+                12,
+                priorityGroup,
+                categoryGroup
+        );
+
+        HBox.setHgrow(priorityGroup, Priority.ALWAYS);
+        HBox.setHgrow(categoryGroup, Priority.ALWAYS);
+
+        priorityGroup.setMaxWidth(Double.MAX_VALUE);
+        categoryGroup.setMaxWidth(Double.MAX_VALUE);
+
+        VBox deadlineGroup = new VBox(6,
+                new Label("Deadline"),
+                deadlinePicker
+        );
+
+        VBox createSection = new VBox(
+                12,
+                formTitle,
+                formSubtitle,
+                nameGroup,
+                descriptionGroup,
+                priorityCategoryRow,
+                deadlineGroup,
+                createButton
+        );
+
+        createSection.getStyleClass().add("form-section");
+
+        Label actionsTitle = new Label("Selected Task Actions");
+        actionsTitle.getStyleClass().add("section-title");
+
+        Label actionsSubtitle = new Label(
+                "Select a task from the table to manage its status"
+        );
+        actionsSubtitle.getStyleClass().add("section-subtitle");
+        actionsSubtitle.setWrapText(true);
+
+        Button startButton = new Button("Start");
+        Button completeButton = new Button("Complete");
+        Button reopenButton = new Button("Reopen");
+        Button deleteButton = new Button("Delete");
+
+        startButton.getStyleClass().add("secondary-button");
+        completeButton.getStyleClass().add("success-button");
+        reopenButton.getStyleClass().add("secondary-button");
+        deleteButton.getStyleClass().add("danger-button");
+
         startButton.setMaxWidth(Double.MAX_VALUE);
         completeButton.setMaxWidth(Double.MAX_VALUE);
         reopenButton.setMaxWidth(Double.MAX_VALUE);
         deleteButton.setMaxWidth(Double.MAX_VALUE);
-        createButton.getStyleClass().add("primary-button");
-        deleteButton.getStyleClass().add("danger-button");
 
-        createButton.setOnAction(e -> createTask());
-        refreshButton.setOnAction(e -> {
-            loadTasks();
-            showAlert(Alert.AlertType.INFORMATION, "Refreshed", "Tasks updated from database.");
-        });
         startButton.setOnAction(e -> startSelectedTask());
         completeButton.setOnAction(e -> completeSelectedTask());
         reopenButton.setOnAction(e -> reopenSelectedTask());
         deleteButton.setOnAction(e -> deleteSelectedTask());
 
-        VBox formBox = new VBox(10,
-                formTitle,
-                new Label("Name"), nameField,
-                new Label("Description"), descriptionArea,
-                new Label("Priority"), priorityBox,
-                new Label("Category"), categoryBox,
-                new Label("Deadline"), deadlinePicker,
-                createButton,
-                refreshButton,
-                startButton,
-                completeButton,
-                reopenButton,
-                deleteButton
+        GridPane actionsGrid = new GridPane();
+        actionsGrid.setHgap(10);
+        actionsGrid.setVgap(10);
+
+        ColumnConstraints leftColumn = new ColumnConstraints();
+        leftColumn.setPercentWidth(50);
+        leftColumn.setHgrow(Priority.ALWAYS);
+
+        ColumnConstraints rightColumn = new ColumnConstraints();
+        rightColumn.setPercentWidth(50);
+        rightColumn.setHgrow(Priority.ALWAYS);
+
+        actionsGrid.getColumnConstraints().addAll(
+                leftColumn,
+                rightColumn
         );
 
-        formBox.setPadding(new Insets(15));
+        actionsGrid.add(startButton, 0, 0);
+        actionsGrid.add(completeButton, 1, 0);
+        actionsGrid.add(reopenButton, 0, 1);
+        actionsGrid.add(deleteButton, 1, 1);
+
+        VBox actionsSection = new VBox(
+                12,
+                actionsTitle,
+                actionsSubtitle,
+                actionsGrid,
+                refreshButton
+        );
+
+        actionsSection.getStyleClass().add("form-section");
+
+        VBox formBox = new VBox(
+                16,
+                createSection,
+                actionsSection
+        );
+
         formBox.getStyleClass().add("form-panel");
+
         return formBox;
     }
+
 
     private void createTask() {
         try {
