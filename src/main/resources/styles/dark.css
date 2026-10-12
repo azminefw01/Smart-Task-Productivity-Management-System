@@ -146,3 +146,20 @@
 .success-button:hover {
     -fx-background-color: #059669;
 }
+
+.selected-task-card {
+    -fx-background-color: #111827;
+    -fx-border-color: #374151;
+}
+
+.selected-task-name {
+    -fx-text-fill: #f9fafb;
+}
+
+.selected-task-id {
+    -fx-text-fill: #9ca3af;
+}
+
+.selected-task-status {
+    -fx-text-fill: #a5b4fc;
+}
