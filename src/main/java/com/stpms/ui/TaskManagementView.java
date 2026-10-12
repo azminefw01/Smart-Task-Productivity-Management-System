@@ -46,6 +46,10 @@ public class TaskManagementView {
     private ComboBox<PomodoroType> pomodoroTypeBox;
     private TextField plannedMinutesField;
 
+    private Label selectedTaskNameLabel;
+    private Label selectedTaskIdLabel;
+    private Label selectedTaskStatusLabel;
+
     public TaskManagementView(Application app) {
         this.taskController = app.getTaskController();
         this.subtaskController = app.getSubtaskController();
@@ -61,6 +65,13 @@ public class TaskManagementView {
         deadlinePicker = new DatePicker();
 
         buildUI();
+
+        taskTable.getSelectionModel()
+                .selectedItemProperty()
+                .addListener((observable, oldTask, newTask) -> {
+                    updateSelectedTaskIndicator();
+                });
+
         loadTasks();
     }
 
@@ -333,7 +344,6 @@ public class TaskManagementView {
 
 
     private VBox buildForm() {
-
         Label formTitle = new Label("Create New Task");
         formTitle.getStyleClass().add("section-title");
 
@@ -431,6 +441,27 @@ public class TaskManagementView {
         Label actionsTitle = new Label("Selected Task Actions");
         actionsTitle.getStyleClass().add("section-title");
 
+        selectedTaskNameLabel = new Label("No task selected");
+        selectedTaskNameLabel.getStyleClass().add("selected-task-name");
+        selectedTaskNameLabel.setWrapText(true);
+
+        selectedTaskIdLabel = new Label(
+                "Select a task from the Tasks tab"
+        );
+        selectedTaskIdLabel.getStyleClass().add("selected-task-id");
+
+        selectedTaskStatusLabel = new Label();
+        selectedTaskStatusLabel.getStyleClass().add("selected-task-status");
+
+        VBox selectedTaskInfo = new VBox(
+                6,
+                selectedTaskNameLabel,
+                selectedTaskIdLabel,
+                selectedTaskStatusLabel
+        );
+
+        selectedTaskInfo.getStyleClass().add("selected-task-card");
+
         Label actionsSubtitle = new Label(
                 "Select a task from the table to manage its status"
         );
@@ -483,6 +514,7 @@ public class TaskManagementView {
                 12,
                 actionsTitle,
                 actionsSubtitle,
+                selectedTaskInfo,
                 actionsGrid,
                 refreshButton
         );
@@ -528,14 +560,40 @@ public class TaskManagementView {
 
     private void loadTasks() {
         try {
+            Task previouslySelected =
+                    taskTable.getSelectionModel().getSelectedItem();
+
+            Long selectedTaskId = previouslySelected != null
+                    ? previouslySelected.getTaskId()
+                    : null;
+
             List<Task> tasks = taskController.getAllTasks();
 
-            taskTable.getItems().clear();
-            taskTable.setItems(FXCollections.observableArrayList(tasks));
+            taskTable.setItems(
+                    FXCollections.observableArrayList(tasks)
+            );
+
+            if (selectedTaskId != null) {
+                for (Task task : tasks) {
+                    if (java.util.Objects.equals(
+                            task.getTaskId(),
+                            selectedTaskId
+                    )) {
+                        taskTable.getSelectionModel().select(task);
+                        break;
+                    }
+                }
+            }
+
             taskTable.refresh();
+            updateSelectedTaskIndicator();
 
         } catch (Exception ex) {
-            showAlert(Alert.AlertType.ERROR, "Error", "Failed to load tasks: " + ex.getMessage());
+            showAlert(
+                    Alert.AlertType.ERROR,
+                    "Error",
+                    "Failed to load tasks: " + ex.getMessage()
+            );
         }
     }
 
@@ -820,4 +878,37 @@ public class TaskManagementView {
         alert.setContentText(message);
         alert.showAndWait();
     }
+
+    private void updateSelectedTaskIndicator() {
+
+        Task selectedTask =
+                taskTable.getSelectionModel().getSelectedItem();
+
+        if (selectedTaskNameLabel == null) {
+            return;
+        }
+
+        if (selectedTask == null) {
+            selectedTaskNameLabel.setText("No task selected");
+            selectedTaskIdLabel.setText(
+                    "Select a task from the Tasks tab"
+            );
+            selectedTaskStatusLabel.setText("");
+
+            return;
+        }
+
+        selectedTaskNameLabel.setText(selectedTask.getName());
+
+        selectedTaskIdLabel.setText(
+                "Task #" + selectedTask.getTaskId()
+        );
+
+        String status = selectedTask.getStatus()
+                .name()
+                .replace("_", " ");
+
+        selectedTaskStatusLabel.setText(status);
+    }
+
 }
