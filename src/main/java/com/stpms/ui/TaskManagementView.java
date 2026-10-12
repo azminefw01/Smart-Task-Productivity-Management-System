@@ -10,6 +10,7 @@ import com.stpms.model.TaskPriority;
 import com.stpms.model.Subtask;
 import com.stpms.model.PomodoroSession;
 import com.stpms.model.PomodoroType;
+import javafx.scene.Scene;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.collections.FXCollections;
@@ -18,6 +19,7 @@ import javafx.scene.Parent;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
 import javafx.scene.text.Font;
+import javafx.scene.control.ToggleButton;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -67,12 +69,48 @@ public class TaskManagementView {
     }
 
     private void buildUI() {
-        Label titleLabel = new Label("STPMS - Smart Task & Productivity Management System");
-        titleLabel.setFont(Font.font(22));
+        Label titleLabel = new Label("STPMS");
+        titleLabel.getStyleClass().add("app-title");
 
-        VBox topBox = new VBox(titleLabel);
-        topBox.setPadding(new Insets(15));
-        root.setTop(topBox);
+        Label subtitleLabel = new Label(
+                "Smart Task & Productivity Management System"
+        );
+        subtitleLabel.getStyleClass().add("app-subtitle");
+
+        VBox titleBox = new VBox(3, titleLabel, subtitleLabel);
+
+        ToggleButton themeToggle = new ToggleButton("Light Mode");
+        themeToggle.getStyleClass().add("theme-toggle");
+
+        themeToggle.setOnAction(event -> {
+            Scene scene = root.getScene();
+
+            if (scene == null) {
+                return;
+            }
+
+            if (themeToggle.isSelected()) {
+                ThemeManager.applyTheme(
+                        scene,
+                        ThemeManager.Theme.LIGHT
+                );
+                themeToggle.setText("Dark Mode");
+            } else {
+                ThemeManager.applyTheme(
+                        scene,
+                        ThemeManager.Theme.DARK
+                );
+                themeToggle.setText("Light Mode");
+            }
+        });
+
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+
+        HBox header = new HBox(15, titleBox, spacer, themeToggle);
+        header.getStyleClass().add("app-header");
+
+        root.setTop(header);
 
         buildTable();
 
@@ -297,6 +335,8 @@ public class TaskManagementView {
         Label formTitle = new Label("Create / Manage Task");
         formTitle.setFont(Font.font(18));
 
+        formTitle.getStyleClass().add("section-title");
+
         nameField.setPromptText("Task name");
 
         descriptionArea.setPromptText("Task description");
@@ -323,6 +363,8 @@ public class TaskManagementView {
         completeButton.setMaxWidth(Double.MAX_VALUE);
         reopenButton.setMaxWidth(Double.MAX_VALUE);
         deleteButton.setMaxWidth(Double.MAX_VALUE);
+        createButton.getStyleClass().add("primary-button");
+        deleteButton.getStyleClass().add("danger-button");
 
         createButton.setOnAction(e -> createTask());
         refreshButton.setOnAction(e -> {
@@ -350,6 +392,7 @@ public class TaskManagementView {
         );
 
         formBox.setPadding(new Insets(15));
+        formBox.getStyleClass().add("form-panel");
         return formBox;
     }
 
