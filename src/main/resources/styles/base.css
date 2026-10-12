@@ -103,3 +103,26 @@
 .form-section .button {
     -fx-pref-height: 38px;
 }
+
+/* Selected task indicator */
+
+.selected-task-card {
+    -fx-padding: 14px;
+    -fx-spacing: 6px;
+    -fx-background-radius: 8px;
+    -fx-border-radius: 8px;
+}
+
+.selected-task-name {
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+}
+
+.selected-task-id {
+    -fx-font-size: 12px;
+}
+
+.selected-task-status {
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+}
