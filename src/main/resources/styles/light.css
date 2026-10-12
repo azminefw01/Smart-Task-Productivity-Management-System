@@ -116,3 +116,33 @@
 .scroll-pane > .viewport {
     -fx-background-color: #f8fafc;
 }
+
+/* Task form sections */
+
+.form-section {
+    -fx-background-color: #ffffff;
+    -fx-border-color: #e2e8f0;
+    -fx-border-width: 1px;
+}
+
+.section-subtitle {
+    -fx-text-fill: #64748b;
+}
+
+.secondary-button {
+    -fx-background-color: #e2e8f0;
+    -fx-text-fill: #334155;
+}
+
+.secondary-button:hover {
+    -fx-background-color: #cbd5e1;
+}
+
+.success-button {
+    -fx-background-color: #059669;
+    -fx-text-fill: white;
+}
+
+.success-button:hover {
+    -fx-background-color: #047857;
+}
