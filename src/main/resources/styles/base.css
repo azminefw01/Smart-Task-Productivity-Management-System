@@ -1,0 +1,76 @@
+.root {
+    -fx-font-family: "Segoe UI", "Arial", sans-serif;
+    -fx-font-size: 13px;
+}
+
+.app-header {
+    -fx-padding: 20px 24px;
+    -fx-spacing: 12px;
+    -fx-alignment: CENTER_LEFT;
+}
+
+.app-title {
+    -fx-font-size: 21px;
+    -fx-font-weight: bold;
+}
+
+.app-subtitle {
+    -fx-font-size: 12px;
+}
+
+.tab-pane {
+    -fx-tab-min-height: 36px;
+}
+
+.tab-pane .tab {
+    -fx-padding: 6px 18px;
+}
+
+.table-view {
+    -fx-background-radius: 8px;
+    -fx-border-radius: 8px;
+}
+
+.table-view .column-header {
+    -fx-pref-height: 38px;
+}
+
+.text-field,
+.text-area,
+.combo-box,
+.date-picker {
+    -fx-background-radius: 6px;
+}
+
+.button {
+    -fx-background-radius: 6px;
+    -fx-padding: 9px 14px;
+    -fx-cursor: hand;
+    -fx-font-weight: bold;
+}
+
+.button:disabled {
+    -fx-opacity: 0.5;
+}
+
+.primary-button {
+    -fx-font-weight: bold;
+}
+
+.danger-button {
+    -fx-font-weight: bold;
+}
+
+.form-panel {
+    -fx-padding: 20px;
+    -fx-spacing: 10px;
+}
+
+.section-title {
+    -fx-font-size: 17px;
+    -fx-font-weight: bold;
+}
+
+.theme-toggle {
+    -fx-padding: 8px 14px;
+}
