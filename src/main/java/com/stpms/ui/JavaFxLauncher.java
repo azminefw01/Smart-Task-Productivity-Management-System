@@ -2,8 +2,8 @@ package com.stpms.ui;
 
 import javafx.application.Application;
 import javafx.scene.Scene;
-import javafx.stage.Stage;
 import javafx.scene.control.Alert;
+import javafx.stage.Stage;
 
 public class JavaFxLauncher extends Application {
 
@@ -14,23 +14,43 @@ public class JavaFxLauncher extends Application {
         try {
             backendApp = new com.stpms.Application();
 
-            TaskManagementView taskManagementView = new TaskManagementView(backendApp);
-            Scene scene = new Scene(taskManagementView.getView(), 900, 600);
+            TaskManagementView taskManagementView =
+                    new TaskManagementView(backendApp);
 
-            primaryStage.setTitle("STPMS - Smart Task & Productivity Management System");
+            Scene scene = new Scene(
+                    taskManagementView.getView(),
+                    1200,
+                    750
+            );
+
+            ThemeManager.applyTheme(
+                    scene,
+                    ThemeManager.Theme.DARK
+            );
+
+            primaryStage.setTitle(
+                    "STPMS - Smart Task & Productivity Management System"
+            );
+
+            primaryStage.setMinWidth(950);
+            primaryStage.setMinHeight(650);
             primaryStage.setScene(scene);
             primaryStage.show();
 
         } catch (Exception e) {
+            e.printStackTrace();
             showDatabaseErrorAndExit();
         }
     }
 
     private void showDatabaseErrorAndExit() {
         Alert alert = new Alert(Alert.AlertType.ERROR);
-        alert.setTitle("Database Error");
-        alert.setHeaderText("Cannot connect to MySQL");
-        alert.setContentText("Please make sure MySQL server is running, then restart the application.");
+        alert.setTitle("Startup Error");
+        alert.setHeaderText("Unable to start STPMS");
+        alert.setContentText(
+                "The application could not be initialized. " +
+                        "Please check the database connection and application logs."
+        );
         alert.showAndWait();
 
         System.exit(1);
