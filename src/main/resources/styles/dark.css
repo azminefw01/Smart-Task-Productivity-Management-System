@@ -1,0 +1,118 @@
+.root {
+    -fx-background-color: #111827;
+    -fx-base: #1f2937;
+    -fx-control-inner-background: #1f2937;
+    -fx-accent: #818cf8;
+    -fx-focus-color: #818cf8;
+    -fx-faint-focus-color: transparent;
+}
+
+.label {
+    -fx-text-fill: #f9fafb;
+}
+
+.app-header {
+    -fx-background-color: #1f2937;
+}
+
+.app-subtitle {
+    -fx-text-fill: #9ca3af;
+}
+
+.tab-pane,
+.tab-pane .tab-header-area,
+.tab-pane .tab-header-background {
+    -fx-background-color: #111827;
+}
+
+.tab-pane .tab {
+    -fx-background-color: #1f2937;
+}
+
+.tab-pane .tab:selected {
+    -fx-background-color: #374151;
+}
+
+.tab-pane .tab-label {
+    -fx-text-fill: #d1d5db;
+}
+
+.tab-pane .tab:selected .tab-label {
+    -fx-text-fill: #a5b4fc;
+}
+
+.table-view {
+    -fx-background-color: #1f2937;
+    -fx-border-color: #374151;
+}
+
+.table-view .column-header-background,
+.table-view .column-header {
+    -fx-background-color: #374151;
+}
+
+.table-view .column-header .label {
+    -fx-text-fill: #f9fafb;
+}
+
+.table-row-cell {
+    -fx-background-color: #1f2937;
+}
+
+.table-row-cell:odd {
+    -fx-background-color: #253244;
+}
+
+.table-row-cell:selected {
+    -fx-background-color: #4338ca;
+}
+
+.table-cell {
+    -fx-text-fill: #f9fafb;
+}
+
+.text-field,
+.text-area,
+.combo-box,
+.date-picker {
+    -fx-background-color: #374151;
+    -fx-text-fill: #f9fafb;
+    -fx-prompt-text-fill: #9ca3af;
+}
+
+.text-area .content {
+    -fx-background-color: #374151;
+}
+
+.button {
+    -fx-background-color: #374151;
+    -fx-text-fill: #f9fafb;
+}
+
+.button:hover {
+    -fx-background-color: #4b5563;
+}
+
+.primary-button {
+    -fx-background-color: #6366f1;
+    -fx-text-fill: white;
+}
+
+.primary-button:hover {
+    -fx-background-color: #4f46e5;
+}
+
+.danger-button {
+    -fx-background-color: #991b1b;
+    -fx-text-fill: white;
+}
+
+.danger-button:hover {
+    -fx-background-color: #b91c1c;
+}
+
+.form-panel,
+.scroll-pane,
+.scroll-pane > .viewport {
+    -fx-background-color: #111827;
+}

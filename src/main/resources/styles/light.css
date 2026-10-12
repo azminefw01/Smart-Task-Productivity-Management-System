@@ -1,0 +1,118 @@
+.root {
+    -fx-background-color: #f8fafc;
+    -fx-base: #ffffff;
+    -fx-control-inner-background: #ffffff;
+    -fx-accent: #4f46e5;
+    -fx-focus-color: #4f46e5;
+    -fx-faint-focus-color: transparent;
+}
+
+.label {
+    -fx-text-fill: #0f172a;
+}
+
+.app-header {
+    -fx-background-color: #ffffff;
+}
+
+.app-subtitle {
+    -fx-text-fill: #64748b;
+}
+
+.tab-pane,
+.tab-pane .tab-header-area,
+.tab-pane .tab-header-background {
+    -fx-background-color: #f8fafc;
+}
+
+.tab-pane .tab {
+    -fx-background-color: #e2e8f0;
+}
+
+.tab-pane .tab:selected {
+    -fx-background-color: #ffffff;
+}
+
+.tab-pane .tab-label {
+    -fx-text-fill: #475569;
+}
+
+.tab-pane .tab:selected .tab-label {
+    -fx-text-fill: #4f46e5;
+}
+
+.table-view {
+    -fx-background-color: #ffffff;
+    -fx-border-color: #e2e8f0;
+}
+
+.table-view .column-header-background,
+.table-view .column-header {
+    -fx-background-color: #f1f5f9;
+}
+
+.table-view .column-header .label {
+    -fx-text-fill: #334155;
+}
+
+.table-row-cell {
+    -fx-background-color: #ffffff;
+}
+
+.table-row-cell:odd {
+    -fx-background-color: #f8fafc;
+}
+
+.table-row-cell:selected {
+    -fx-background-color: #c7d2fe;
+}
+
+.table-cell {
+    -fx-text-fill: #0f172a;
+}
+
+.text-field,
+.text-area,
+.combo-box,
+.date-picker {
+    -fx-background-color: #ffffff;
+    -fx-text-fill: #0f172a;
+    -fx-prompt-text-fill: #94a3b8;
+}
+
+.text-area .content {
+    -fx-background-color: #ffffff;
+}
+
+.button {
+    -fx-background-color: #e2e8f0;
+    -fx-text-fill: #334155;
+}
+
+.button:hover {
+    -fx-background-color: #cbd5e1;
+}
+
+.primary-button {
+    -fx-background-color: #4f46e5;
+    -fx-text-fill: white;
+}
+
+.primary-button:hover {
+    -fx-background-color: #4338ca;
+}
+
+.danger-button {
+    -fx-background-color: #dc2626;
+    -fx-text-fill: white;
+}
+
+.danger-button:hover {
+    -fx-background-color: #b91c1c;
+}
+
+.form-panel,
+.scroll-pane,
+.scroll-pane > .viewport {
+    -fx-background-color: #f8fafc;
+}
