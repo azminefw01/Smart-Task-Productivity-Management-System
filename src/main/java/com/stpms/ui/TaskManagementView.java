@@ -48,6 +48,10 @@ public class TaskManagementView {
     private Label selectedTaskIdLabel;
     private Label selectedTaskStatusLabel;
 
+    private Label subtaskParentNameLabel;
+    private Label subtaskParentIdLabel;
+
+
     public TaskManagementView(Application app) {
         this.taskController = app.getTaskController();
         this.subtaskController = app.getSubtaskController();
@@ -214,63 +218,237 @@ public class TaskManagementView {
         deadlineColumn.setMinWidth(110);
     }
 
+
     private Parent buildSubtaskTab() {
+
         subtaskTable = new TableView<>();
 
-        TableColumn<Subtask, Long> idColumn = new TableColumn<>("ID");
+        TableColumn<Subtask, Long> idColumn =
+                new TableColumn<>("ID");
+
         idColumn.setCellValueFactory(cellData ->
-                new javafx.beans.property.SimpleObjectProperty<>(cellData.getValue().getSubtaskId()));
+                new javafx.beans.property.SimpleObjectProperty<>(
+                        cellData.getValue().getSubtaskId()
+                )
+        );
 
-        TableColumn<Subtask, String> nameColumn = new TableColumn<>("Name");
+        TableColumn<Subtask, String> nameColumn =
+                new TableColumn<>("Name");
+
         nameColumn.setCellValueFactory(cellData ->
-                new javafx.beans.property.SimpleStringProperty(cellData.getValue().getName()));
+                new javafx.beans.property.SimpleStringProperty(
+                        cellData.getValue().getName()
+                )
+        );
 
-        TableColumn<Subtask, Boolean> completedColumn = new TableColumn<>("Completed");
+        TableColumn<Subtask, Boolean> completedColumn =
+                new TableColumn<>("Completed");
+
         completedColumn.setCellValueFactory(cellData ->
-                new javafx.beans.property.SimpleObjectProperty<>(cellData.getValue().isCompleted()));
+                new javafx.beans.property.SimpleObjectProperty<>(
+                        cellData.getValue().isCompleted()
+                )
+        );
 
-        subtaskTable.getColumns().addAll(idColumn, nameColumn, completedColumn);
-        subtaskTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
+        subtaskTable.getColumns().addAll(
+                idColumn,
+                nameColumn,
+                completedColumn
+        );
+
+        subtaskTable.setColumnResizePolicy(
+                TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS
+        );
+
+        subtaskTable.setPlaceholder(
+                new Label("Select a task and load its subtasks.")
+        );
+
+        subtaskTable.setFixedCellSize(36);
+
+        idColumn.setMinWidth(60);
+        idColumn.setMaxWidth(100);
+        nameColumn.setMinWidth(180);
+        completedColumn.setMinWidth(120);
+
+        // Parent task indicator
+
+        Label parentTitle = new Label("CURRENT PARENT TASK");
+        parentTitle.getStyleClass().add("section-subtitle");
+
+        subtaskParentNameLabel =
+                new Label("No parent task selected");
+
+        subtaskParentNameLabel.getStyleClass()
+                .add("selected-task-name");
+
+        subtaskParentNameLabel.setWrapText(true);
+
+        subtaskParentIdLabel =
+                new Label("Select a task from the Tasks tab");
+
+        subtaskParentIdLabel.getStyleClass()
+                .add("selected-task-id");
+
+        VBox parentTaskCard = new VBox(
+                6,
+                parentTitle,
+                subtaskParentNameLabel,
+                subtaskParentIdLabel
+        );
+
+        parentTaskCard.getStyleClass()
+                .add("selected-task-card");
+
+        // Subtask creation
+
+        Label createTitle = new Label("Manage Subtasks");
+        createTitle.getStyleClass().add("section-title");
 
         subtaskNameField = new TextField();
-        subtaskNameField.setPromptText("Subtask name");
+        subtaskNameField.setPromptText("Enter subtask name");
 
-        Button loadButton = new Button("Load Subtasks for Selected Task");
         Button addButton = new Button("Add Subtask");
-        Button completeButton = new Button("Complete Selected Subtask");
-        Button reopenButton = new Button("Reopen Selected Subtask");
-        Button deleteButton = new Button("Delete Selected Subtask");
+        addButton.getStyleClass().add("primary-button");
 
-        loadButton.setMaxWidth(Double.MAX_VALUE);
+        Button loadButton = new Button("Load Subtasks");
+        loadButton.getStyleClass().add("secondary-button");
+
         addButton.setMaxWidth(Double.MAX_VALUE);
+        loadButton.setMaxWidth(Double.MAX_VALUE);
+
+        addButton.setOnAction(e -> addSubtaskToSelectedTask());
+        loadButton.setOnAction(e -> loadSubtasksForSelectedTask());
+
+        VBox createSection = new VBox(
+                12,
+                createTitle,
+                parentTaskCard,
+                new Label("Subtask Name"),
+                subtaskNameField,
+                addButton,
+                loadButton
+        );
+
+        createSection.getStyleClass().add("form-section");
+
+        // Subtask actions
+
+        Label actionsTitle =
+                new Label("Selected Subtask Actions");
+
+        actionsTitle.getStyleClass().add("section-title");
+
+        Button completeButton = new Button("Complete");
+        Button reopenButton = new Button("Reopen");
+        Button deleteButton = new Button("Delete Subtask");
+
+        completeButton.getStyleClass().add("success-button");
+        reopenButton.getStyleClass().add("secondary-button");
+        deleteButton.getStyleClass().add("danger-button");
+
         completeButton.setMaxWidth(Double.MAX_VALUE);
         reopenButton.setMaxWidth(Double.MAX_VALUE);
         deleteButton.setMaxWidth(Double.MAX_VALUE);
 
-        loadButton.setOnAction(e -> loadSubtasksForSelectedTask());
-        addButton.setOnAction(e -> addSubtaskToSelectedTask());
-        completeButton.setOnAction(e -> completeSelectedSubtask());
-        reopenButton.setOnAction(e -> reopenSelectedSubtask());
-        deleteButton.setOnAction(e -> deleteSelectedSubtask());
-
-        VBox controls = new VBox(10,
-                new Label("Subtasks for Selected Task"),
-                subtaskNameField,
-                addButton,
-                loadButton,
-                completeButton,
-                reopenButton,
-                deleteButton
+        completeButton.setOnAction(
+                e -> completeSelectedSubtask()
         );
 
-        controls.setPadding(new Insets(15));
-        controls.setPrefWidth(300);
+        reopenButton.setOnAction(
+                e -> reopenSelectedSubtask()
+        );
+
+        deleteButton.setOnAction(
+                e -> deleteSelectedSubtask()
+        );
+
+        GridPane actionGrid = new GridPane();
+        actionGrid.setHgap(10);
+        actionGrid.setVgap(10);
+
+        ColumnConstraints column1 = new ColumnConstraints();
+        column1.setPercentWidth(50);
+        column1.setHgrow(Priority.ALWAYS);
+
+        ColumnConstraints column2 = new ColumnConstraints();
+        column2.setPercentWidth(50);
+        column2.setHgrow(Priority.ALWAYS);
+
+        actionGrid.getColumnConstraints().addAll(
+                column1,
+                column2
+        );
+
+        actionGrid.add(completeButton, 0, 0);
+        actionGrid.add(reopenButton, 1, 0);
+        actionGrid.add(deleteButton, 0, 1, 2, 1);
+
+        VBox actionsSection = new VBox(
+                12,
+                actionsTitle,
+                actionGrid
+        );
+
+        actionsSection.getStyleClass().add("form-section");
+
+        // Right-side management panel
+
+        VBox controls = new VBox(
+                16,
+                createSection,
+                actionsSection
+        );
+
+        controls.getStyleClass().add("form-panel");
+        controls.setPrefWidth(380);
+        controls.setMinWidth(320);
+
+        ScrollPane controlsScroll = new ScrollPane(controls);
+        controlsScroll.setFitToWidth(true);
+        controlsScroll.setHbarPolicy(
+                ScrollPane.ScrollBarPolicy.NEVER
+        );
+
+        // Main layout
 
         BorderPane pane = new BorderPane();
         pane.setCenter(subtaskTable);
-        pane.setRight(controls);
+        pane.setRight(controlsScroll);
+
+        updateSubtaskParentIndicator();
 
         return pane;
+    }
+
+    private void updateSubtaskParentIndicator() {
+        if (subtaskParentNameLabel == null ||
+                subtaskParentIdLabel == null) {
+            return;
+        }
+
+        Task selectedTask =
+                taskTable.getSelectionModel().getSelectedItem();
+
+        taskTable.getSelectionModel()
+                .selectedItemProperty()
+                .addListener((observable, oldTask, newTask) -> {
+                    updateSelectedTaskIndicator();
+                    updateSubtaskParentIndicator();
+                });
+
+        if (selectedTask == null) {
+            subtaskParentNameLabel.setText("No parent task selected");
+            subtaskParentIdLabel.setText(
+                    "Select a task from the Tasks tab"
+            );
+            return;
+        }
+
+        subtaskParentNameLabel.setText(selectedTask.getName());
+        subtaskParentIdLabel.setText(
+                "Task #" + selectedTask.getTaskId()
+        );
     }
 
     private Parent buildPomodoroTab() {
