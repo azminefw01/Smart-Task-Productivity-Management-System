@@ -202,3 +202,12 @@
     -fx-background-color: #f1f5f9;
     -fx-text-fill: #475569;
 }
+.subtask-completed {
+    -fx-background-color: #d1fae5;
+    -fx-text-fill: #065f46;
+}
+
+.subtask-pending {
+    -fx-background-color: #e2e8f0;
+    -fx-text-fill: #334155;
+}

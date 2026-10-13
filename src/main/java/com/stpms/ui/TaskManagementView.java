@@ -51,6 +51,7 @@ public class TaskManagementView {
     private Label subtaskParentNameLabel;
     private Label subtaskParentIdLabel;
 
+    private boolean refreshingTasks = false;
 
     public TaskManagementView(Application app) {
         this.taskController = app.getTaskController();
@@ -71,7 +72,22 @@ public class TaskManagementView {
         taskTable.getSelectionModel()
                 .selectedItemProperty()
                 .addListener((observable, oldTask, newTask) -> {
+
                     updateSelectedTaskIndicator();
+                    updateSubtaskParentIndicator();
+
+                    Long oldTaskId = oldTask == null
+                            ? null
+                            : oldTask.getTaskId();
+
+                    Long newTaskId = newTask == null
+                            ? null
+                            : newTask.getTaskId();
+
+                    if (!refreshingTasks &&
+                            !java.util.Objects.equals(oldTaskId, newTaskId)) {
+                        subtaskTable.getItems().clear();
+                    }
                 });
 
         loadTasks();
@@ -314,6 +330,18 @@ public class TaskManagementView {
         Button loadButton = new Button("Load Subtasks");
         loadButton.getStyleClass().add("secondary-button");
 
+        var selectedParentProperty =
+                taskTable.getSelectionModel()
+                        .selectedItemProperty();
+
+        addButton.disableProperty().bind(
+                selectedParentProperty.isNull()
+        );
+
+        loadButton.disableProperty().bind(
+                selectedParentProperty.isNull()
+        );
+
         addButton.setMaxWidth(Double.MAX_VALUE);
         loadButton.setMaxWidth(Double.MAX_VALUE);
 
@@ -343,6 +371,23 @@ public class TaskManagementView {
         Button reopenButton = new Button("Reopen");
         Button deleteButton = new Button("Delete Subtask");
 
+        // Disable actions when no subtask is selected
+        var selectedSubtaskProperty =
+                subtaskTable.getSelectionModel()
+                        .selectedItemProperty();
+
+        completeButton.disableProperty().bind(
+                selectedSubtaskProperty.isNull()
+        );
+
+        reopenButton.disableProperty().bind(
+                selectedSubtaskProperty.isNull()
+        );
+
+        deleteButton.disableProperty().bind(
+                selectedSubtaskProperty.isNull()
+        );
+
         completeButton.getStyleClass().add("success-button");
         reopenButton.getStyleClass().add("secondary-button");
         deleteButton.getStyleClass().add("danger-button");
@@ -354,13 +399,16 @@ public class TaskManagementView {
         completeButton.setOnAction(
                 e -> completeSelectedSubtask()
         );
+        completedColumn.setCellFactory(
+                column -> createSubtaskCompletionCell()
+        );
 
         reopenButton.setOnAction(
                 e -> reopenSelectedSubtask()
         );
 
         deleteButton.setOnAction(
-                e -> deleteSelectedSubtask()
+                e -> confirmDeleteSelectedSubtask()
         );
 
         GridPane actionGrid = new GridPane();
@@ -791,6 +839,7 @@ public class TaskManagementView {
 
     private void loadTasks() {
         try {
+            // Remember which task is currently selected
             Task previouslySelected =
                     taskTable.getSelectionModel().getSelectedItem();
 
@@ -798,24 +847,42 @@ public class TaskManagementView {
                     ? previouslySelected.getTaskId()
                     : null;
 
+            // Retrieve the latest tasks
             List<Task> tasks = taskController.getAllTasks();
 
-            taskTable.setItems(
-                    FXCollections.observableArrayList(tasks)
-            );
+            // Prevent selection listeners from reacting during refresh
+            refreshingTasks = true;
 
-            if (selectedTaskId != null) {
-                for (Task task : tasks) {
-                    if (java.util.Objects.equals(
-                            task.getTaskId(),
-                            selectedTaskId
-                    )) {
-                        taskTable.getSelectionModel().select(task);
-                        break;
+            try {
+                // Replace the table contents
+                taskTable.setItems(
+                        FXCollections.observableArrayList(tasks)
+                );
+
+                // Restore the previous selection if the task still exists
+                if (selectedTaskId != null) {
+                    for (Task task : tasks) {
+                        if (java.util.Objects.equals(
+                                task.getTaskId(),
+                                selectedTaskId
+                        )) {
+                            taskTable.getSelectionModel().select(task);
+                            break;
+                        }
                     }
                 }
+
+            } finally {
+                // Always release the guard, even if an error occurs
+                refreshingTasks = false;
             }
 
+            // If the previous task no longer exists, clear its subtasks
+            if (taskTable.getSelectionModel().getSelectedItem() == null) {
+                subtaskTable.getItems().clear();
+            }
+
+            // Update the UI
             taskTable.refresh();
             updateSelectedTaskIndicator();
 
@@ -906,19 +973,60 @@ public class TaskManagementView {
     }
 
     private void loadSubtasksForSelectedTask() {
-        Task selectedTask = taskTable.getSelectionModel().getSelectedItem();
+
+        Task selectedTask =
+                taskTable.getSelectionModel().getSelectedItem();
 
         if (selectedTask == null) {
-            showAlert(Alert.AlertType.WARNING, "No Task Selected", "Please select a task from the Tasks tab first.");
+            subtaskTable.getItems().clear();
+
+            showAlert(
+                    Alert.AlertType.WARNING,
+                    "No Task Selected",
+                    "Please select a task from the Tasks tab first."
+            );
             return;
         }
 
+        Subtask previouslySelected =
+                subtaskTable.getSelectionModel().getSelectedItem();
+
+        Long selectedSubtaskId = previouslySelected != null
+                ? previouslySelected.getSubtaskId()
+                : null;
+
         try {
-            List<Subtask> subtasks = subtaskController.getSubtasksByTaskId(selectedTask.getTaskId());
-            subtaskTable.setItems(FXCollections.observableArrayList(subtasks));
+            List<Subtask> subtasks =
+                    subtaskController.getSubtasksByTaskId(
+                            selectedTask.getTaskId()
+                    );
+
+            subtaskTable.setItems(
+                    FXCollections.observableArrayList(subtasks)
+            );
+
+            if (selectedSubtaskId != null) {
+                for (Subtask subtask : subtasks) {
+
+                    if (java.util.Objects.equals(
+                            subtask.getSubtaskId(),
+                            selectedSubtaskId
+                    )) {
+                        subtaskTable.getSelectionModel()
+                                .select(subtask);
+                        break;
+                    }
+                }
+            }
+
             subtaskTable.refresh();
+
         } catch (Exception ex) {
-            showAlert(Alert.AlertType.ERROR, "Error", "Failed to load subtasks: " + ex.getMessage());
+            showAlert(
+                    Alert.AlertType.ERROR,
+                    "Error",
+                    "Failed to load subtasks: " + ex.getMessage()
+            );
         }
     }
 
@@ -1299,5 +1407,104 @@ public class TaskManagementView {
                 );
             }
         };
+    }
+
+    private TableCell<Subtask, Boolean> createSubtaskCompletionCell() {
+
+        return new TableCell<>() {
+
+            private final Label badge = new Label();
+
+            {
+                badge.getStyleClass().add("table-badge");
+                setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
+                setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+            }
+
+            @Override
+            protected void updateItem(Boolean completed, boolean empty) {
+                super.updateItem(completed, empty);
+
+                if (empty || completed == null) {
+                    setGraphic(null);
+                    return;
+                }
+
+                badge.getStyleClass().removeAll(
+                        "subtask-completed",
+                        "subtask-pending"
+                );
+
+                if (completed) {
+                    badge.setText("Completed");
+                    badge.getStyleClass().add("subtask-completed");
+                } else {
+                    badge.setText("Pending");
+                    badge.getStyleClass().add("subtask-pending");
+                }
+
+                setGraphic(badge);
+            }
+        };
+    }
+
+    private void confirmDeleteSelectedSubtask() {
+
+        Subtask selectedSubtask =
+                subtaskTable.getSelectionModel().getSelectedItem();
+
+        if (selectedSubtask == null) {
+            showAlert(
+                    Alert.AlertType.WARNING,
+                    "No Subtask Selected",
+                    "Please select a subtask to delete."
+            );
+            return;
+        }
+
+        Alert confirmation =
+                new Alert(Alert.AlertType.CONFIRMATION);
+
+        confirmation.setTitle("Confirm Subtask Deletion");
+        confirmation.setHeaderText("Delete selected subtask?");
+
+        confirmation.setContentText(
+                "Subtask: " + selectedSubtask.getName() +
+                        "\nSubtask ID: " + selectedSubtask.getSubtaskId() +
+                        "\n\nThis action cannot be undone."
+        );
+
+        ButtonType deleteType = new ButtonType(
+                "Delete Subtask",
+                ButtonBar.ButtonData.OK_DONE
+        );
+
+        ButtonType cancelType = new ButtonType(
+                "Cancel",
+                ButtonBar.ButtonData.CANCEL_CLOSE
+        );
+
+        confirmation.getButtonTypes().setAll(
+                deleteType,
+                cancelType
+        );
+
+        Scene scene = subtaskTable.getScene();
+
+        if (scene != null) {
+            confirmation.getDialogPane()
+                    .getStylesheets()
+                    .setAll(scene.getStylesheets());
+
+            if (scene.getWindow() != null) {
+                confirmation.initOwner(scene.getWindow());
+            }
+        }
+
+        confirmation.showAndWait().ifPresent(response -> {
+            if (response == deleteType) {
+                deleteSelectedSubtask();
+            }
+        });
     }
 }
