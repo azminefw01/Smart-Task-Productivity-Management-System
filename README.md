@@ -97,8 +97,8 @@ com.stpms
 ### Clone the Repository
 
 ```bash
-git clone https://github.com/your-username/stpms.git
-cd stpms
+git clone [the link to this GitHub repository]
+cd [folder name]
 ```
 
 ---
@@ -190,7 +190,7 @@ This project demonstrates:
 
 ## License
 
-This project is for academic and educational purposes and later may be expanded for commercial purposes.
+This project is purely for academic and educational purposes.
 
 ---
 
