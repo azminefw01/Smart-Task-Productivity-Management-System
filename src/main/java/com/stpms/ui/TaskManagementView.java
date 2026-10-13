@@ -4,12 +4,7 @@ import com.stpms.Application;
 import com.stpms.controller.TaskController;
 import com.stpms.controller.SubtaskController;
 import com.stpms.controller.PomodoroSessionController;
-import com.stpms.model.Task;
-import com.stpms.model.TaskCategory;
-import com.stpms.model.TaskPriority;
-import com.stpms.model.Subtask;
-import com.stpms.model.PomodoroSession;
-import com.stpms.model.PomodoroType;
+import com.stpms.model.*;
 import javafx.scene.Scene;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
@@ -159,13 +154,27 @@ public class TaskManagementView {
         nameColumn.setCellValueFactory(cellData ->
                 new javafx.beans.property.SimpleStringProperty(cellData.getValue().getName()));
 
-        TableColumn<Task, String> statusColumn = new TableColumn<>("Status");
+        TableColumn<Task, TaskStatus> statusColumn =
+                new TableColumn<>("Status");
         statusColumn.setCellValueFactory(cellData ->
-                new javafx.beans.property.SimpleStringProperty(cellData.getValue().getStatus().name()));
+                new javafx.beans.property.SimpleObjectProperty<>(
+                        cellData.getValue().getStatus()
+                )
+        );
+        statusColumn.setCellFactory(column ->
+                createBadgeCell("status")
+        );
 
-        TableColumn<Task, String> priorityColumn = new TableColumn<>("Priority");
+        TableColumn<Task, TaskPriority> priorityColumn =
+                new TableColumn<>("Priority");
         priorityColumn.setCellValueFactory(cellData ->
-                new javafx.beans.property.SimpleStringProperty(cellData.getValue().getPriority().name()));
+                new javafx.beans.property.SimpleObjectProperty<>(
+                        cellData.getValue().getPriority()
+                )
+        );
+        priorityColumn.setCellFactory(column ->
+                createBadgeCell("priority")
+        );
 
         TableColumn<Task, String> categoryColumn = new TableColumn<>("Category");
         categoryColumn.setCellValueFactory(cellData ->
@@ -185,6 +194,21 @@ public class TaskManagementView {
 
         taskTable.getColumns().addAll(idColumn, nameColumn, statusColumn, priorityColumn, categoryColumn, deadlineColumn);
         taskTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
+
+        taskTable.setPlaceholder(
+                new Label("No tasks found. Create a task to get started.")
+        );
+
+        taskTable.setFixedCellSize(36);
+
+        idColumn.setMaxWidth(75);
+        idColumn.setMinWidth(55);
+
+        nameColumn.setMinWidth(160);
+        statusColumn.setMinWidth(115);
+        priorityColumn.setMinWidth(95);
+        categoryColumn.setMinWidth(95);
+        deadlineColumn.setMinWidth(110);
     }
 
     private Parent buildSubtaskTab() {
@@ -904,11 +928,77 @@ public class TaskManagementView {
                 "Task #" + selectedTask.getTaskId()
         );
 
-        String status = selectedTask.getStatus()
-                .name()
-                .replace("_", " ");
-
-        selectedTaskStatusLabel.setText(status);
+        selectedTaskStatusLabel.setText(
+                formatEnum(selectedTask.getStatus())
+        );
     }
 
+    private String formatEnum(Enum<?> value) {
+        if (value == null) {
+            return "";
+        }
+
+        String[] words = value.name()
+                .toLowerCase(java.util.Locale.ROOT)
+                .split("_");
+
+        StringBuilder formatted = new StringBuilder();
+
+        for (String word : words) {
+            if (!formatted.isEmpty()) {
+                formatted.append(" ");
+            }
+
+            formatted.append(
+                    Character.toUpperCase(word.charAt(0))
+            ).append(word.substring(1));
+        }
+
+        return formatted.toString();
+    }
+
+    private <T> TableCell<Task, T> createBadgeCell(String prefix) {
+
+        return new TableCell<>() {
+
+            private final Label badge = new Label();
+
+            {
+                badge.getStyleClass().add("table-badge");
+                setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
+                setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+            }
+
+            @Override
+            protected void updateItem(T item, boolean empty) {
+                super.updateItem(item, empty);
+
+                if (empty || item == null) {
+                    setGraphic(null);
+                    return;
+                }
+
+                badge.setText(
+                        item instanceof Enum<?> enumValue
+                                ? formatEnum(enumValue)
+                                : item.toString()
+                );
+
+                badge.getStyleClass().removeIf(
+                        style -> style.startsWith(prefix + "-")
+                );
+
+                if (item instanceof Enum<?> enumValue) {
+                    badge.getStyleClass().add(
+                            prefix + "-"
+                                    + enumValue.name()
+                                    .toLowerCase(java.util.Locale.ROOT)
+                                    .replace("_", "-")
+                    );
+                }
+
+                setGraphic(badge);
+            }
+        };
+    }
 }
