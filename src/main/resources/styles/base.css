@@ -126,3 +126,21 @@
     -fx-font-size: 11px;
     -fx-font-weight: bold;
 }
+
+/* Task table badges */
+
+.table-badge {
+    -fx-padding: 4px 10px;
+    -fx-background-radius: 12px;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+}
+
+.table-cell {
+    -fx-alignment: CENTER_LEFT;
+    -fx-padding: 4px 8px;
+}
+
+.table-row-cell {
+    -fx-cell-size: 36px;
+}

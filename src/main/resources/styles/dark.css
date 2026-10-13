@@ -163,3 +163,42 @@
 .selected-task-status {
     -fx-text-fill: #a5b4fc;
 }
+
+/* Task statuses */
+
+.status-completed {
+    -fx-background-color: #064e3b;
+    -fx-text-fill: #a7f3d0;
+}
+
+.status-in-progress {
+    -fx-background-color: #1e3a8a;
+    -fx-text-fill: #bfdbfe;
+}
+
+.status-to-do {
+    -fx-background-color: #374151;
+    -fx-text-fill: #e5e7eb;
+}
+
+.status-backlog {
+    -fx-background-color: #3f3f46;
+    -fx-text-fill: #d4d4d8;
+}
+
+/* Task priorities */
+
+.priority-high {
+    -fx-background-color: #78350f;
+    -fx-text-fill: #fde68a;
+}
+
+.priority-medium {
+    -fx-background-color: #3730a3;
+    -fx-text-fill: #c7d2fe;
+}
+
+.priority-low {
+    -fx-background-color: #334155;
+    -fx-text-fill: #cbd5e1;
+}
