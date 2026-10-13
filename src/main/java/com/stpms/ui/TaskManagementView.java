@@ -15,6 +15,9 @@ import javafx.scene.control.*;
 import javafx.scene.layout.*;
 import javafx.scene.text.Font;
 import javafx.scene.control.ToggleButton;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.ButtonBar;
+import javafx.util.StringConverter;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -385,12 +388,18 @@ public class TaskManagementView {
         );
         priorityBox.setValue(TaskPriority.MEDIUM);
         priorityBox.setMaxWidth(Double.MAX_VALUE);
+        priorityBox.setConverter(
+                createEnumConverter(TaskPriority.class)
+        );
 
         categoryBox.setItems(
                 FXCollections.observableArrayList(TaskCategory.values())
         );
         categoryBox.setValue(TaskCategory.OTHERS);
         categoryBox.setMaxWidth(Double.MAX_VALUE);
+        categoryBox.setConverter(
+                createEnumConverter(TaskCategory.class)
+        );
 
         deadlinePicker.setValue(LocalDate.now().plusDays(1));
         deadlinePicker.setMaxWidth(Double.MAX_VALUE);
@@ -510,7 +519,27 @@ public class TaskManagementView {
         startButton.setOnAction(e -> startSelectedTask());
         completeButton.setOnAction(e -> completeSelectedTask());
         reopenButton.setOnAction(e -> reopenSelectedTask());
-        deleteButton.setOnAction(e -> deleteSelectedTask());
+        deleteButton.setOnAction(e -> confirmDeleteSelectedTask());
+
+        var selectedTaskProperty =
+                taskTable.getSelectionModel()
+                        .selectedItemProperty();
+
+        startButton.disableProperty().bind(
+                selectedTaskProperty.isNull()
+        );
+
+        completeButton.disableProperty().bind(
+                selectedTaskProperty.isNull()
+        );
+
+        reopenButton.disableProperty().bind(
+                selectedTaskProperty.isNull()
+        );
+
+        deleteButton.disableProperty().bind(
+                selectedTaskProperty.isNull()
+        );
 
         GridPane actionsGrid = new GridPane();
         actionsGrid.setHgap(10);
@@ -998,6 +1027,98 @@ public class TaskManagementView {
                 }
 
                 setGraphic(badge);
+            }
+        };
+    }
+
+    private void confirmDeleteSelectedTask() {
+
+        Task selectedTask =
+                taskTable.getSelectionModel().getSelectedItem();
+
+        if (selectedTask == null) {
+            showAlert(
+                    Alert.AlertType.WARNING,
+                    "No Task Selected",
+                    "Please select a task to delete."
+            );
+            return;
+        }
+
+        Alert confirmation = new Alert(
+                Alert.AlertType.CONFIRMATION
+        );
+
+        confirmation.setTitle("Confirm Task Deletion");
+        confirmation.setHeaderText("Delete selected task?");
+
+        confirmation.setContentText(
+                "Task: " + selectedTask.getName() +
+                        "\nTask ID: " + selectedTask.getTaskId() +
+                        "\n\nThis action cannot be undone."
+        );
+
+        ButtonType deleteButtonType = new ButtonType(
+                "Delete Task",
+                ButtonBar.ButtonData.OK_DONE
+        );
+
+        ButtonType cancelButtonType = new ButtonType(
+                "Cancel",
+                ButtonBar.ButtonData.CANCEL_CLOSE
+        );
+
+        confirmation.getButtonTypes().setAll(
+                deleteButtonType,
+                cancelButtonType
+        );
+
+        Scene currentScene = taskTable.getScene();
+
+        if (currentScene != null) {
+            confirmation.getDialogPane()
+                    .getStylesheets()
+                    .setAll(currentScene.getStylesheets());
+        }
+
+        if (currentScene != null
+                && currentScene.getWindow() != null) {
+            confirmation.initOwner(currentScene.getWindow());
+        }
+
+        confirmation.showAndWait().ifPresent(response -> {
+            if (response == deleteButtonType) {
+                deleteSelectedTask();
+            }
+        });
+    }
+
+    private <E extends Enum<E>> StringConverter<E> createEnumConverter(
+            Class<E> enumClass
+    ) {
+        return new StringConverter<>() {
+
+            @Override
+            public String toString(E value) {
+                return value == null ? "" : formatEnum(value);
+            }
+
+            @Override
+            public E fromString(String text) {
+                if (text == null || text.isBlank()) {
+                    return null;
+                }
+
+                for (E constant : enumClass.getEnumConstants()) {
+                    if (formatEnum(constant).equalsIgnoreCase(text)
+                            || constant.name().equalsIgnoreCase(text)) {
+                        return constant;
+                    }
+                }
+
+                throw new IllegalArgumentException(
+                        "Unknown enum value: " + text
+                );
             }
         };
     }
