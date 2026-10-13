@@ -5,6 +5,7 @@ import com.stpms.controller.TaskController;
 import com.stpms.controller.SubtaskController;
 import com.stpms.controller.PomodoroSessionController;
 import com.stpms.model.*;
+import javafx.beans.property.SimpleStringProperty;
 import javafx.scene.Scene;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
@@ -20,6 +21,8 @@ import javafx.scene.control.ButtonBar;
 import javafx.util.StringConverter;
 
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+
 import java.util.List;
 
 public class TaskManagementView {
@@ -51,7 +54,15 @@ public class TaskManagementView {
     private Label subtaskParentNameLabel;
     private Label subtaskParentIdLabel;
 
+    private Label pomodoroParentNameLabel;
+    private Label pomodoroParentIdLabel;
+
     private boolean refreshingTasks = false;
+
+    private static final DateTimeFormatter SESSION_TIME_FORMAT =
+            DateTimeFormatter.ofPattern(
+                    "dd MMM yyyy, HH:mm:ss"
+            );
 
     public TaskManagementView(Application app) {
         this.taskController = app.getTaskController();
@@ -75,6 +86,7 @@ public class TaskManagementView {
 
                     updateSelectedTaskIndicator();
                     updateSubtaskParentIndicator();
+                    updatePomodoroParentIndicator();
 
                     Long oldTaskId = oldTask == null
                             ? null
@@ -87,6 +99,11 @@ public class TaskManagementView {
                     if (!refreshingTasks &&
                             !java.util.Objects.equals(oldTaskId, newTaskId)) {
                         subtaskTable.getItems().clear();
+                    }
+
+                    if (!refreshingTasks &&
+                            !java.util.Objects.equals(oldTaskId, newTaskId)) {
+                        sessionTable.getItems().clear();
                     }
                 });
 
@@ -500,43 +517,86 @@ public class TaskManagementView {
     }
 
     private Parent buildPomodoroTab() {
+
         sessionTable = new TableView<>();
 
-        TableColumn<PomodoroSession, Long> idColumn = new TableColumn<>("ID");
+        // Session table columns
+
+        TableColumn<PomodoroSession, Long> idColumn =
+                new TableColumn<>("ID");
+
         idColumn.setCellValueFactory(cellData ->
-                new javafx.beans.property.SimpleObjectProperty<>(cellData.getValue().getSessionId()));
+                new javafx.beans.property.SimpleObjectProperty<>(
+                        cellData.getValue().getSessionId()
+                )
+        );
 
-        TableColumn<PomodoroSession, Long> taskIdColumn = new TableColumn<>("Task ID");
+        TableColumn<PomodoroSession, Long> taskIdColumn =
+                new TableColumn<>("Task ID");
+
         taskIdColumn.setCellValueFactory(cellData ->
-                new javafx.beans.property.SimpleObjectProperty<>(cellData.getValue().getTaskId()));
+                new javafx.beans.property.SimpleObjectProperty<>(
+                        cellData.getValue().getTaskId()
+                )
+        );
 
-        TableColumn<PomodoroSession, String> typeColumn = new TableColumn<>("Type");
+        TableColumn<PomodoroSession, String> typeColumn =
+                new TableColumn<>("Type");
+
         typeColumn.setCellValueFactory(cellData ->
-                new javafx.beans.property.SimpleStringProperty(cellData.getValue().getType().name()));
+                new SimpleStringProperty(
+                        cellData.getValue().getType() != null
+                                ? formatEnum(cellData.getValue().getType())
+                                : ""
+                )
+        );
 
-        TableColumn<PomodoroSession, Integer> plannedColumn = new TableColumn<>("Planned Minutes");
+        TableColumn<PomodoroSession, Integer> plannedColumn =
+                new TableColumn<>("Planned Minutes");
+
         plannedColumn.setCellValueFactory(cellData ->
-                new javafx.beans.property.SimpleObjectProperty<>(cellData.getValue().getPlannedMinutes()));
+                new javafx.beans.property.SimpleObjectProperty<>(
+                        cellData.getValue().getPlannedMinutes()
+                )
+        );
 
-        TableColumn<PomodoroSession, String> startColumn = new TableColumn<>("Start Time");
+        TableColumn<PomodoroSession, String> startColumn =
+                new TableColumn<>("Start Time");
+
         startColumn.setCellValueFactory(cellData ->
-                new javafx.beans.property.SimpleStringProperty(
+                new SimpleStringProperty(
                         cellData.getValue().getStartTime() != null
-                                ? cellData.getValue().getStartTime().toString()
+                                ? cellData.getValue().getStartTime()
+                                .format(SESSION_TIME_FORMAT)
                                 : ""
-                ));
+                )
+        );
 
-        TableColumn<PomodoroSession, String> endColumn = new TableColumn<>("End Time");
+        TableColumn<PomodoroSession, String> endColumn =
+                new TableColumn<>("End Time");
+
         endColumn.setCellValueFactory(cellData ->
-                new javafx.beans.property.SimpleStringProperty(
+                new SimpleStringProperty(
                         cellData.getValue().getEndTime() != null
-                                ? cellData.getValue().getEndTime().toString()
+                                ? cellData.getValue()
+                                .getEndTime()
+                                .format(SESSION_TIME_FORMAT)
                                 : ""
-                ));
+                )
+        );
 
-        TableColumn<PomodoroSession, Boolean> completedColumn = new TableColumn<>("Completed");
+        TableColumn<PomodoroSession, Boolean> completedColumn =
+                new TableColumn<>("Completed");
+
         completedColumn.setCellValueFactory(cellData ->
-                new javafx.beans.property.SimpleObjectProperty<>(cellData.getValue().isCompleted()));
+                new javafx.beans.property.SimpleObjectProperty<>(
+                        cellData.getValue().isCompleted()
+                )
+        );
+
+        completedColumn.setCellFactory(
+                column -> createSessionCompletionCell()
+        );
 
         sessionTable.getColumns().addAll(
                 idColumn,
@@ -548,53 +608,229 @@ public class TaskManagementView {
                 completedColumn
         );
 
-        sessionTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
+        sessionTable.setColumnResizePolicy(
+                TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS
+        );
+
+        sessionTable.setPlaceholder(
+                new Label("Select a task and load its Pomodoro sessions.")
+        );
+
+        sessionTable.setFixedCellSize(36);
+
+        idColumn.setMinWidth(55);
+        taskIdColumn.setMinWidth(70);
+        typeColumn.setMinWidth(90);
+        plannedColumn.setMinWidth(110);
+        startColumn.setMinWidth(150);
+        endColumn.setMinWidth(150);
+        completedColumn.setMinWidth(110);
+
+        // Parent task indicator
+
+        Label parentTitle = new Label("CURRENT PARENT TASK");
+        parentTitle.getStyleClass().add("section-subtitle");
+
+        pomodoroParentNameLabel =
+                new Label("No parent task selected");
+
+        pomodoroParentNameLabel.getStyleClass()
+                .add("selected-task-name");
+
+        pomodoroParentNameLabel.setWrapText(true);
+
+        pomodoroParentIdLabel =
+                new Label("Select a task from the Tasks tab");
+
+        pomodoroParentIdLabel.getStyleClass()
+                .add("selected-task-id");
+
+        VBox parentTaskCard = new VBox(
+                6,
+                parentTitle,
+                pomodoroParentNameLabel,
+                pomodoroParentIdLabel
+        );
+
+        parentTaskCard.getStyleClass()
+                .add("selected-task-card");
+
+        // Session creation
+
+        Label createTitle =
+                new Label("Manage Pomodoro Sessions");
+
+        createTitle.getStyleClass().add("section-title");
 
         pomodoroTypeBox = new ComboBox<>();
-        pomodoroTypeBox.setItems(FXCollections.observableArrayList(PomodoroType.values()));
+        pomodoroTypeBox.setItems(
+                FXCollections.observableArrayList(
+                        PomodoroType.values()
+                )
+        );
         pomodoroTypeBox.setValue(PomodoroType.FOCUS);
+        pomodoroTypeBox.setMaxWidth(Double.MAX_VALUE);
+        pomodoroTypeBox.setConverter(
+                createEnumConverter(PomodoroType.class)
+        );
 
         plannedMinutesField = new TextField();
         plannedMinutesField.setPromptText("Planned minutes");
         plannedMinutesField.setText("25");
 
-        Button loadButton = new Button("Load Sessions for Selected Task");
-        Button startButton = new Button("Start New Session");
-        Button completeButton = new Button("Complete Selected Session");
-        Button deleteButton = new Button("Delete Selected Session");
+        Button startButton =
+                new Button("Start New Session");
 
-        loadButton.setMaxWidth(Double.MAX_VALUE);
+        Button loadButton =
+                new Button("Load Sessions");
+
+        startButton.getStyleClass().add("primary-button");
+        loadButton.getStyleClass().add("secondary-button");
+
         startButton.setMaxWidth(Double.MAX_VALUE);
-        completeButton.setMaxWidth(Double.MAX_VALUE);
-        deleteButton.setMaxWidth(Double.MAX_VALUE);
+        loadButton.setMaxWidth(Double.MAX_VALUE);
 
-        loadButton.setOnAction(e -> loadSessionsForSelectedTask());
-        startButton.setOnAction(e -> startNewSessionForSelectedTask());
-        completeButton.setOnAction(e -> completeSelectedSession());
-        deleteButton.setOnAction(e -> deleteSelectedSession());
+        startButton.setOnAction(
+                e -> startNewSessionForSelectedTask()
+        );
 
-        VBox controls = new VBox(10,
-                new Label("Pomodoro Sessions for Selected Task"),
+        loadButton.setOnAction(
+                e -> loadSessionsForSelectedTask()
+        );
+
+        VBox createSection = new VBox(
+                12,
+                createTitle,
+                parentTaskCard,
                 new Label("Pomodoro Type"),
                 pomodoroTypeBox,
                 new Label("Planned Minutes"),
                 plannedMinutesField,
                 startButton,
-                loadButton,
+                loadButton
+        );
+
+        createSection.getStyleClass().add("form-section");
+
+        // Selected session actions
+
+        Label actionsTitle =
+                new Label("Selected Session Actions");
+
+        actionsTitle.getStyleClass().add("section-title");
+
+        Button completeButton =
+                new Button("Complete Session");
+
+        Button deleteButton =
+                new Button("Delete Session");
+
+        completeButton.getStyleClass().add("success-button");
+        deleteButton.getStyleClass().add("danger-button");
+
+        completeButton.setMaxWidth(Double.MAX_VALUE);
+        deleteButton.setMaxWidth(Double.MAX_VALUE);
+
+        completeButton.setOnAction(
+                e -> completeSelectedSession()
+        );
+
+        deleteButton.setOnAction(
+                e -> confirmDeleteSelectedSession()
+        );
+
+        var selectedParentProperty =
+                taskTable.getSelectionModel()
+                        .selectedItemProperty();
+
+        startButton.disableProperty().bind(
+                selectedParentProperty.isNull()
+        );
+
+        loadButton.disableProperty().bind(
+                selectedParentProperty.isNull()
+        );
+
+        var selectedSessionProperty =
+                sessionTable.getSelectionModel()
+                        .selectedItemProperty();
+
+        completeButton.disableProperty().bind(
+                selectedSessionProperty.isNull()
+        );
+
+        deleteButton.disableProperty().bind(
+                selectedSessionProperty.isNull()
+        );
+
+        VBox actionsSection = new VBox(
+                12,
+                actionsTitle,
                 completeButton,
                 deleteButton
         );
 
-        controls.setPadding(new Insets(15));
-        controls.setPrefWidth(320);
+        actionsSection.getStyleClass().add("form-section");
+
+        // Right-side panel
+
+        VBox controls = new VBox(
+                16,
+                createSection,
+                actionsSection
+        );
+
+        controls.getStyleClass().add("form-panel");
+        controls.setPrefWidth(380);
+        controls.setMinWidth(320);
+
+        ScrollPane controlsScroll = new ScrollPane(controls);
+        controlsScroll.setFitToWidth(true);
+        controlsScroll.setHbarPolicy(
+                ScrollPane.ScrollBarPolicy.NEVER
+        );
+
+        // Main layout
 
         BorderPane pane = new BorderPane();
         pane.setCenter(sessionTable);
-        pane.setRight(controls);
+        pane.setRight(controlsScroll);
+
+        updatePomodoroParentIndicator();
 
         return pane;
     }
 
+    private void updatePomodoroParentIndicator() {
+
+        if (pomodoroParentNameLabel == null ||
+                pomodoroParentIdLabel == null) {
+            return;
+        }
+
+        Task selectedTask =
+                taskTable.getSelectionModel().getSelectedItem();
+
+        if (selectedTask == null) {
+            pomodoroParentNameLabel.setText(
+                    "No parent task selected"
+            );
+
+            pomodoroParentIdLabel.setText(
+                    "Select a task from the Tasks tab"
+            );
+
+            return;
+        }
+
+        pomodoroParentNameLabel.setText(
+                selectedTask.getName()
+        );
+
+        pomodoroParentIdLabel.setText(
+                "Task #" + selectedTask.getTaskId()
+        );
+    }
 
     private VBox buildForm() {
         Label formTitle = new Label("Create New Task");
@@ -882,6 +1118,11 @@ public class TaskManagementView {
                 subtaskTable.getItems().clear();
             }
 
+            // If the selected task no longer exists, clear its sessions
+            if (taskTable.getSelectionModel().getSelectedItem() == null) {
+                sessionTable.getItems().clear();
+            }
+
             // Update the UI
             taskTable.refresh();
             updateSelectedTaskIndicator();
@@ -1103,22 +1344,60 @@ public class TaskManagementView {
     }
 
     private void loadSessionsForSelectedTask() {
-        Task selectedTask = taskTable.getSelectionModel().getSelectedItem();
+
+        Task selectedTask =
+                taskTable.getSelectionModel().getSelectedItem();
 
         if (selectedTask == null) {
-            showAlert(Alert.AlertType.WARNING, "No Task Selected", "Please select a task from the Tasks tab first.");
+            sessionTable.getItems().clear();
+
+            showAlert(
+                    Alert.AlertType.WARNING,
+                    "No Task Selected",
+                    "Please select a task from the Tasks tab first."
+            );
             return;
         }
 
+        PomodoroSession previouslySelected =
+                sessionTable.getSelectionModel().getSelectedItem();
+
+        Long selectedSessionId = previouslySelected != null
+                ? previouslySelected.getSessionId()
+                : null;
+
         try {
             List<PomodoroSession> sessions =
-                    pomodoroSessionController.getSessionsByTaskId(selectedTask.getTaskId());
+                    pomodoroSessionController.getSessionsByTaskId(
+                            selectedTask.getTaskId()
+                    );
 
-            sessionTable.setItems(FXCollections.observableArrayList(sessions));
+            sessionTable.setItems(
+                    FXCollections.observableArrayList(sessions)
+            );
+
+            if (selectedSessionId != null) {
+                for (PomodoroSession session : sessions) {
+                    if (java.util.Objects.equals(
+                            session.getSessionId(),
+                            selectedSessionId
+                    )) {
+                        sessionTable.getSelectionModel()
+                                .select(session);
+                        break;
+                    }
+                }
+            }
+
             sessionTable.refresh();
 
         } catch (Exception ex) {
-            showAlert(Alert.AlertType.ERROR, "Error", "Failed to load pomodoro sessions: " + ex.getMessage());
+            showAlert(
+                    Alert.AlertType.ERROR,
+                    "Error",
+                    "Failed to load Pomodoro sessions: "
+                            + ex.getMessage()
+            );
         }
     }
 
@@ -1504,6 +1783,101 @@ public class TaskManagementView {
         confirmation.showAndWait().ifPresent(response -> {
             if (response == deleteType) {
                 deleteSelectedSubtask();
+            }
+        });
+    }
+
+    private TableCell<PomodoroSession, Boolean>
+    createSessionCompletionCell() {
+
+        return new TableCell<>() {
+
+            private final Label badge = new Label();
+
+            {
+                badge.getStyleClass().add("table-badge");
+                setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
+                setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+            }
+
+            @Override
+            protected void updateItem(Boolean completed, boolean empty) {
+                super.updateItem(completed, empty);
+
+                if (empty || completed == null) {
+                    setGraphic(null);
+                    return;
+                }
+
+                badge.getStyleClass().removeAll(
+                        "subtask-completed",
+                        "subtask-pending"
+                );
+
+                if (completed) {
+                    badge.setText("Completed");
+                    badge.getStyleClass().add("subtask-completed");
+                } else {
+                    badge.setText("In Progress");
+                    badge.getStyleClass().add("subtask-pending");
+                }
+
+                setGraphic(badge);
+            }
+        };
+    }
+
+    private void confirmDeleteSelectedSession() {
+
+        PomodoroSession selectedSession =
+                sessionTable.getSelectionModel().getSelectedItem();
+
+        if (selectedSession == null) {
+            return;
+        }
+
+        Alert confirmation =
+                new Alert(Alert.AlertType.CONFIRMATION);
+
+        confirmation.setTitle("Confirm Session Deletion");
+        confirmation.setHeaderText("Delete selected Pomodoro session?");
+
+        confirmation.setContentText(
+                "Session ID: " + selectedSession.getSessionId() +
+                        "\nTask ID: " + selectedSession.getTaskId() +
+                        "\n\nThis action cannot be undone."
+        );
+
+        ButtonType deleteType = new ButtonType(
+                "Delete Session",
+                ButtonBar.ButtonData.OK_DONE
+        );
+
+        ButtonType cancelType = new ButtonType(
+                "Cancel",
+                ButtonBar.ButtonData.CANCEL_CLOSE
+        );
+
+        confirmation.getButtonTypes().setAll(
+                deleteType,
+                cancelType
+        );
+
+        Scene scene = sessionTable.getScene();
+
+        if (scene != null) {
+            confirmation.getDialogPane()
+                    .getStylesheets()
+                    .setAll(scene.getStylesheets());
+
+            if (scene.getWindow() != null) {
+                confirmation.initOwner(scene.getWindow());
+            }
+        }
+
+        confirmation.showAndWait().ifPresent(response -> {
+            if (response == deleteType) {
+                deleteSelectedSession();
             }
         });
     }
