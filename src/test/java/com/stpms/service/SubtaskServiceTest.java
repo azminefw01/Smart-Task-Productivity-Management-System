@@ -9,85 +9,186 @@ import com.stpms.repository.JdbcSubtaskRepository;
 import com.stpms.repository.JdbcTaskRepository;
 import com.stpms.repository.SubtaskRepository;
 import com.stpms.repository.TaskRepository;
+import org.junit.jupiter.api.Test;
 
 import java.sql.Connection;
 import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
 
-public class SubtaskServiceTest {
+import static org.junit.jupiter.api.Assertions.*;
 
-    public static void main(String[] args) {
+class SubtaskServiceTest {
+
+    @Test
+    void testSubtaskServiceOperations() throws Exception {
+
         try (Connection connection = DatabaseConnection.getConnection()) {
 
-            TaskRepository taskRepository = new JdbcTaskRepository(connection);
-            SubtaskRepository subtaskRepository = new JdbcSubtaskRepository(connection);
+            TaskRepository taskRepository =
+                    new JdbcTaskRepository(connection);
 
-            TaskService taskService = new TaskServiceImpl(taskRepository);
-            SubtaskService subtaskService = new SubtaskServiceImpl(subtaskRepository, taskRepository);
+            SubtaskRepository subtaskRepository =
+                    new JdbcSubtaskRepository(connection);
 
-            Task parentTask = taskService.createTask(
-                    "Parent Task for Subtask Service Test",
-                    "Testing subtask service methods",
-                    TaskPriority.HIGH,
-                    TaskCategory.WORK,
-                    LocalDate.now().plusDays(3)
-            );
+            TaskService taskService =
+                    new TaskServiceImpl(taskRepository);
 
-            System.out.println("Created parent task:");
-            System.out.println(parentTask);
-
-            Subtask createdSubtask = subtaskService.createSubtask(
-                    parentTask.getTaskId(),
-                    "Write subtask service test"
-            );
-
-            System.out.println("\nCreated subtask:");
-            System.out.println(createdSubtask);
-            System.out.println("Generated ID: " + createdSubtask.getSubtaskId());
-
-            System.out.println("\nFinding subtask by ID...");
-            subtaskService.getSubtaskById(createdSubtask.getSubtaskId())
-                    .ifPresentOrElse(
-                            foundSubtask -> {
-                                System.out.println("Subtask found:");
-                                System.out.println(foundSubtask);
-                            },
-                            () -> System.out.println("Subtask not found.")
+            SubtaskService subtaskService =
+                    new SubtaskServiceImpl(
+                            subtaskRepository,
+                            taskRepository
                     );
 
-            System.out.println("\nAll subtasks:");
-            subtaskService.getAllSubtasks().forEach(System.out::println);
+            Task parentTask = null;
+            Subtask createdSubtask = null;
 
-            System.out.println("\nSubtasks by task ID:");
-            subtaskService.getSubtasksByTaskId(parentTask.getTaskId()).forEach(System.out::println);
+            try {
+                // 1. Create the parent task through TaskService
+                parentTask = taskService.createTask(
+                        "Parent Task for Subtask Service Test",
+                        "Testing subtask service methods",
+                        TaskPriority.HIGH,
+                        TaskCategory.WORK,
+                        LocalDate.now().plusDays(3)
+                );
 
-            System.out.println("\nCompleting subtask...");
-            Subtask completedSubtask = subtaskService.completeSubtask(createdSubtask.getSubtaskId());
-            System.out.println(completedSubtask);
+                assertNotNull(parentTask);
+                assertTrue(parentTask.getTaskId() > 0);
 
-            System.out.println("\nReopening subtask...");
-            Subtask reopenedSubtask = subtaskService.reopenSubtask(createdSubtask.getSubtaskId());
-            System.out.println(reopenedSubtask);
+                // 2. Create the subtask through SubtaskService
+                createdSubtask = subtaskService.createSubtask(
+                        parentTask.getTaskId(),
+                        "Write subtask service test"
+                );
 
-            reopenedSubtask.setName("Updated subtask through service");
-            Subtask updatedSubtask = subtaskService.updateSubtask(reopenedSubtask);
+                assertNotNull(createdSubtask);
+                assertTrue(createdSubtask.getSubtaskId() > 0);
 
-            System.out.println("\nUpdated subtask:");
-            System.out.println(updatedSubtask);
+                assertEquals(
+                        "Write subtask service test",
+                        createdSubtask.getName()
+                );
 
-            boolean deleted = subtaskService.deleteSubtask(createdSubtask.getSubtaskId());
-            System.out.println("\nDeleted subtask: " + deleted);
+                assertEquals(
+                        parentTask.getTaskId(),
+                        createdSubtask.getParentTaskId()
+                );
 
-            System.out.println("Finding subtask after delete...");
-            subtaskService.getSubtaskById(createdSubtask.getSubtaskId())
-                    .ifPresentOrElse(
-                            subtask -> System.out.println("Subtask still exists: " + subtask),
-                            () -> System.out.println("Subtask no longer exists.")
+                int subtaskId = Math.toIntExact(createdSubtask.getSubtaskId());
+
+                // 3. Find subtask by ID
+                Optional<Subtask> foundSubtask =
+                        subtaskService.getSubtaskById((long) subtaskId);
+
+                assertTrue(foundSubtask.isPresent());
+
+                assertEquals(
+                        subtaskId,
+                        foundSubtask.get().getSubtaskId()
+                );
+
+                // 4. Find all subtasks
+                List<Subtask> allSubtasks =
+                        subtaskService.getAllSubtasks();
+
+                assertTrue(
+                        allSubtasks.stream().anyMatch(
+                                subtask ->
+                                        subtask.getSubtaskId() == subtaskId
+                        )
+                );
+
+                // 5. Find subtasks by parent task ID
+                List<Subtask> taskSubtasks =
+                        subtaskService.getSubtasksByTaskId(
+                                parentTask.getTaskId()
+                        );
+
+                assertTrue(
+                        taskSubtasks.stream().anyMatch(
+                                subtask ->
+                                        subtask.getSubtaskId() == subtaskId
+                        )
+                );
+
+                // 6. Complete the subtask
+                Subtask completedSubtask =
+                        subtaskService.completeSubtask((long) subtaskId);
+
+                assertNotNull(completedSubtask);
+                assertTrue(completedSubtask.isCompleted());
+
+                // 7. Reopen the subtask
+                Subtask reopenedSubtask =
+                        subtaskService.reopenSubtask((long) subtaskId);
+
+                assertNotNull(reopenedSubtask);
+                assertFalse(reopenedSubtask.isCompleted());
+
+                // 8. Update the subtask
+                reopenedSubtask.setName(
+                        "Updated subtask through service"
+                );
+
+                Subtask updatedSubtask =
+                        subtaskService.updateSubtask(reopenedSubtask);
+
+                assertNotNull(updatedSubtask);
+
+                assertEquals(
+                        "Updated subtask through service",
+                        updatedSubtask.getName()
+                );
+
+                assertFalse(updatedSubtask.isCompleted());
+
+                // 9. Verify the update was persisted
+                Optional<Subtask> reloadedSubtask =
+                        subtaskService.getSubtaskById((long) subtaskId);
+
+                assertTrue(reloadedSubtask.isPresent());
+
+                assertEquals(
+                        "Updated subtask through service",
+                        reloadedSubtask.get().getName()
+                );
+
+                assertFalse(reloadedSubtask.get().isCompleted());
+
+                // 10. Delete the subtask
+                boolean deleted =
+                        subtaskService.deleteSubtask((long) subtaskId);
+
+                assertTrue(deleted);
+
+                // 11. Verify the subtask no longer exists
+                assertTrue(
+                        subtaskService.getSubtaskById((long) subtaskId).isEmpty()
+                );
+
+            } finally {
+
+                // Clean up the subtask first
+                if (createdSubtask != null
+                        && subtaskRepository.existsById(
+                        createdSubtask.getSubtaskId())) {
+
+                    subtaskRepository.deleteById(
+                            createdSubtask.getSubtaskId()
                     );
+                }
 
-            taskService.deleteTask(parentTask.getTaskId());
+                // Then clean up its parent task
+                if (parentTask != null
+                        && taskRepository.existsById(
+                        parentTask.getTaskId())) {
 
-        } catch (Exception e) {
-            e.printStackTrace();
+                    taskRepository.deleteById(
+                            parentTask.getTaskId()
+                    );
+                }
+            }
         }
     }
 }

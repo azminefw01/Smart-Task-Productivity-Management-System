@@ -6,81 +6,156 @@ import com.stpms.model.PomodoroType;
 import com.stpms.model.Task;
 import com.stpms.model.TaskCategory;
 import com.stpms.model.TaskPriority;
+import org.junit.jupiter.api.Test;
 
 import java.sql.Connection;
 import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
 
-public class PomodoroSessionRepositoryTest {
+import static org.junit.jupiter.api.Assertions.*;
 
-    public static void main(String[] args) {
+class PomodoroSessionRepositoryTest {
+
+    @Test
+    void testPomodoroSessionRepositoryOperations() throws Exception {
+
         try (Connection connection = DatabaseConnection.getConnection()) {
 
-            TaskRepository taskRepository = new JdbcTaskRepository(connection);
-            PomodoroSessionRepository sessionRepository = new JdbcPomodoroSessionRepository(connection);
+            TaskRepository taskRepository =
+                    new JdbcTaskRepository(connection);
 
-            Task task = new Task(
-                    "Pomodoro Parent Task",
-                    "Used to test pomodoro sessions",
-                    TaskPriority.MEDIUM,
-                    TaskCategory.STUDY,
-                    LocalDate.now().plusDays(2)
-            );
+            PomodoroSessionRepository sessionRepository =
+                    new JdbcPomodoroSessionRepository(connection);
 
-            Task savedTask = taskRepository.save(task);
+            Task savedTask = null;
+            PomodoroSession savedSession = null;
 
-            System.out.println("Saved parent task:");
-            System.out.println(savedTask);
-            System.out.println("Parent Task ID: " + savedTask.getTaskId());
+            try {
+                // 1. Create and save a parent task
+                Task task = new Task(
+                        "Pomodoro Parent Task",
+                        "Used to test pomodoro sessions",
+                        TaskPriority.MEDIUM,
+                        TaskCategory.STUDY,
+                        LocalDate.now().plusDays(2)
+                );
 
-            PomodoroSession session = new PomodoroSession(
-                    savedTask.getTaskId(),
-                    PomodoroType.FOCUS,
-                    25
-            );
+                savedTask = taskRepository.save(task);
 
-            session.startSession();
+                assertNotNull(savedTask);
+                assertTrue(savedTask.getTaskId() > 0);
 
-            PomodoroSession savedSession = sessionRepository.save(session);
+                // 2. Create and start a Pomodoro session
+                PomodoroSession session = new PomodoroSession(
+                        savedTask.getTaskId(),
+                        PomodoroType.FOCUS,
+                        25
+                );
 
-            System.out.println("\nSaved pomodoro session:");
-            System.out.println(savedSession);
-            System.out.println("Generated Session ID: " + savedSession.getSessionId());
+                session.startSession();
 
-            System.out.println("\nFinding session by ID...");
-            sessionRepository.findById(savedSession.getSessionId())
-                    .ifPresentOrElse(
-                            foundSession -> {
-                                System.out.println("Session found:");
-                                System.out.println(foundSession);
-                            },
-                            () -> System.out.println("Session not found.")
+                savedSession = sessionRepository.save(session);
+
+                assertNotNull(savedSession);
+                assertTrue(savedSession.getSessionId() > 0);
+
+                // 3. Find session by ID
+                Optional<PomodoroSession> foundSession =
+                        sessionRepository.findById(
+                                savedSession.getSessionId()
+                        );
+
+                assertTrue(foundSession.isPresent());
+
+                assertEquals(
+                        savedSession.getSessionId(),
+                        foundSession.get().getSessionId()
+                );
+
+                // 4. Find all sessions
+                List<PomodoroSession> allSessions =
+                        sessionRepository.findAll();
+
+                PomodoroSession finalSavedSession = savedSession;
+                assertTrue(
+                        allSessions.stream().anyMatch(
+                                s -> s.getSessionId()
+                                        == finalSavedSession.getSessionId()
+                        )
+                );
+
+                // 5. Find sessions by parent task ID
+                List<PomodoroSession> taskSessions =
+                        sessionRepository.findByTaskId(
+                                savedTask.getTaskId()
+                        );
+
+                PomodoroSession finalSavedSession1 = savedSession;
+                assertTrue(
+                        taskSessions.stream().anyMatch(
+                                s -> s.getSessionId()
+                                        == finalSavedSession1.getSessionId()
+                        )
+                );
+
+                // 6. Update the session
+                savedSession.setCompleted(true);
+
+                PomodoroSession updatedSession =
+                        sessionRepository.update(savedSession);
+
+                assertNotNull(updatedSession);
+                assertTrue(updatedSession.isCompleted());
+
+                // 7. Check that the session exists
+                assertTrue(
+                        sessionRepository.existsById(
+                                savedSession.getSessionId()
+                        )
+                );
+
+                // 8. Delete the session
+                boolean deleted = sessionRepository.deleteById(
+                        savedSession.getSessionId()
+                );
+
+                assertTrue(deleted);
+
+                // 9. Verify that the session no longer exists
+                assertFalse(
+                        sessionRepository.existsById(
+                                savedSession.getSessionId()
+                        )
+                );
+
+                assertTrue(
+                        sessionRepository.findById(
+                                savedSession.getSessionId()
+                        ).isEmpty()
+                );
+
+            } finally {
+
+                // Clean up test data, even if an assertion fails
+                if (savedSession != null
+                        && sessionRepository.existsById(
+                        savedSession.getSessionId())) {
+
+                    sessionRepository.deleteById(
+                            savedSession.getSessionId()
                     );
+                }
 
-            System.out.println("\nAll sessions:");
-            sessionRepository.findAll().forEach(System.out::println);
+                if (savedTask != null
+                        && taskRepository.existsById(
+                        savedTask.getTaskId())) {
 
-            System.out.println("\nSessions by task ID:");
-            sessionRepository.findByTaskId(savedTask.getTaskId()).forEach(System.out::println);
-
-            savedSession.setCompleted(true);
-            PomodoroSession updatedSession = sessionRepository.update(savedSession);
-
-            System.out.println("\nUpdated session:");
-            System.out.println(updatedSession);
-
-            System.out.println("\nExists by ID:");
-            System.out.println(sessionRepository.existsById(savedSession.getSessionId()));
-
-            boolean deleted = sessionRepository.deleteById(savedSession.getSessionId());
-            System.out.println("\nDeleted: " + deleted);
-
-            System.out.println("Exists after delete:");
-            System.out.println(sessionRepository.existsById(savedSession.getSessionId()));
-
-            taskRepository.deleteById(savedTask.getTaskId());
-
-        } catch (Exception e) {
-            e.printStackTrace();
+                    taskRepository.deleteById(
+                            savedTask.getTaskId()
+                    );
+                }
+            }
         }
     }
 }

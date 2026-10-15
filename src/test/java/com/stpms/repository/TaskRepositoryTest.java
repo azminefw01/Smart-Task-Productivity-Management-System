@@ -4,70 +4,138 @@ import com.stpms.config.DatabaseConnection;
 import com.stpms.model.Task;
 import com.stpms.model.TaskCategory;
 import com.stpms.model.TaskPriority;
-import com.stpms.repository.JdbcTaskRepository;
-import com.stpms.repository.TaskRepository;
+import org.junit.jupiter.api.Test;
 
 import java.sql.Connection;
 import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
 
-public class TaskRepositoryTest {
+import static org.junit.jupiter.api.Assertions.*;
 
-    public static void main(String[] args) {
+class TaskRepositoryTest {
+
+    @Test
+    void testTaskRepositoryOperations() throws Exception {
+
         try (Connection connection = DatabaseConnection.getConnection()) {
 
-            TaskRepository taskRepository = new JdbcTaskRepository(connection);
+            TaskRepository taskRepository =
+                    new JdbcTaskRepository(connection);
 
-            Task task = new Task(
-                    "Study JDBC",
-                    "Practice repository layer implementation",
-                    TaskPriority.HIGH,
-                    TaskCategory.STUDY,
-                    LocalDate.now().plusDays(3)
-            );
+            Task savedTask = null;
 
-            task.setUserId(null); // or set an existing user ID if you already have one
+            try {
+                // 1. Create and save a task
+                Task task = new Task(
+                        "Study JDBC",
+                        "Practice repository layer implementation",
+                        TaskPriority.HIGH,
+                        TaskCategory.STUDY,
+                        LocalDate.now().plusDays(3)
+                );
 
-            Task savedTask = taskRepository.save(task);
+                task.setUserId(null);
 
-            System.out.println("Saved task:");
-            System.out.println(savedTask);
-            System.out.println("Generated ID: " + savedTask.getTaskId());
+                savedTask = taskRepository.save(task);
 
-            //findById() test
-            System.out.println("\nFinding task by ID...");
-            taskRepository.findById(savedTask.getTaskId())
-                    .ifPresentOrElse(
-                            foundTask -> {
-                                System.out.println("Task found:");
-                                System.out.println(foundTask);
-                            },
-                            () -> System.out.println("Task not found.")
+                assertNotNull(savedTask);
+                assertTrue(savedTask.getTaskId() > 0);
+
+                // 2. Find task by ID
+                Optional<Task> foundTask =
+                        taskRepository.findById(
+                                savedTask.getTaskId()
+                        );
+
+                assertTrue(foundTask.isPresent());
+
+                assertEquals(
+                        savedTask.getTaskId(),
+                        foundTask.get().getTaskId()
+                );
+
+                assertEquals(
+                        "Study JDBC",
+                        foundTask.get().getName()
+                );
+
+                // 3. Find all tasks
+                List<Task> allTasks = taskRepository.findAll();
+
+                Task finalSavedTask = savedTask;
+                assertTrue(
+                        allTasks.stream().anyMatch(
+                                t -> t.getTaskId()
+                                        == finalSavedTask.getTaskId()
+                        )
+                );
+
+                // 4. Update the task
+                savedTask.setName("Updated Task Name");
+
+                Task updatedTask =
+                        taskRepository.update(savedTask);
+
+                assertNotNull(updatedTask);
+
+                assertEquals(
+                        "Updated Task Name",
+                        updatedTask.getName()
+                );
+
+                // 5. Verify the update was persisted
+                Optional<Task> reloadedTask =
+                        taskRepository.findById(
+                                savedTask.getTaskId()
+                        );
+
+                assertTrue(reloadedTask.isPresent());
+
+                assertEquals(
+                        "Updated Task Name",
+                        reloadedTask.get().getName()
+                );
+
+                // 6. Check that the task exists
+                assertTrue(
+                        taskRepository.existsById(
+                                savedTask.getTaskId()
+                        )
+                );
+
+                // 7. Delete the task
+                boolean deleted = taskRepository.deleteById(
+                        savedTask.getTaskId()
+                );
+
+                assertTrue(deleted);
+
+                // 8. Verify the task was deleted
+                assertFalse(
+                        taskRepository.existsById(
+                                savedTask.getTaskId()
+                        )
+                );
+
+                assertTrue(
+                        taskRepository.findById(
+                                savedTask.getTaskId()
+                        ).isEmpty()
+                );
+
+            } finally {
+
+                // Clean up test data if an assertion or operation fails
+                if (savedTask != null
+                        && taskRepository.existsById(
+                        savedTask.getTaskId())) {
+
+                    taskRepository.deleteById(
+                            savedTask.getTaskId()
                     );
-
-            //findAll() test
-            System.out.println("\nAll tasks:");
-            taskRepository.findAll().forEach(System.out::println);
-
-            //update() test
-            savedTask.setName("Updated Task Name");
-            taskRepository.update(savedTask);
-
-            System.out.println("\nAfter update:");
-            System.out.println(taskRepository.findById(savedTask.getTaskId()).orElse(null));
-
-            //existsById() test
-            System.out.println("\nExists:");
-            System.out.println(taskRepository.existsById(savedTask.getTaskId()));
-
-            //deleteById() test
-            boolean deleted = taskRepository.deleteById(savedTask.getTaskId());
-
-            System.out.println("\nDeleted: " + deleted);
-            System.out.println("Exists after delete: " +
-                    taskRepository.existsById(savedTask.getTaskId()));
-
-        } catch (Exception e) {
-            e.printStackTrace();
+                }
+            }
         }
     }
 }
