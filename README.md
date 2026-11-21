@@ -122,16 +122,31 @@ resources/schema.sql
 
 ### Configure Database Connection
 
-Update your database credentials in the config class (if needed):
+The database schema is included in the project's resources folder. Run that SQL script in MySQL to initialize the application's database tables: `users`, `tasks`, `subtasks`, and `pomodoro_sessions`.
 
-```java
-// Example
-url = "jdbc:mysql://localhost:3306/task_manager";
-username = "root";
-password = "your_password";
-```
+The application connects to MySQL using the following default settings:
 
----
+- **Host:** `localhost`
+- **Port:** `3306`
+- **Database:** `task_manager`
+- **Username:** `root`
+- **Password:** Retrieved from the `DB_PASSWORD` environment variable.
+
+Before running the application, configure the `DB_PASSWORD` environment variable with your local MySQL password.
+
+**In IntelliJ IDEA:**
+
+1. Navigate to **Run → Edit Configurations...**
+2. Select your Java application or Maven `javafx:run` configuration.
+3. Under **Environment variables**, add:
+   ```
+   DB_PASSWORD=your_mysql_password
+   ```
+4. Apply the changes and run the application.
+
+> **Note:** If running the application through Maven's `javafx:run` goal, ensure that `DB_PASSWORD` is also configured in the Maven run configuration. Environment variables defined in the standard Java run configuration are not automatically shared with Maven.
+
+Keep local database credentials out of version control. Never commit actual passwords or configuration files containing sensitive information to the repository.
 
 ### Run the Application
 
